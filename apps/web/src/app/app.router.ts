@@ -1,3 +1,12 @@
-import { createRouter } from 'type-route';
+import { createRouter, defineRoute, param } from 'type-route';
 
-export const { RouteProvider, useRoute, routes } = createRouter({});
+export const { RouteProvider, useRoute, routes } = createRouter({
+  home: defineRoute('/'),
+
+  document: defineRoute(
+    {
+      documentID: param.path.string,
+    },
+    (p) => `/document/${p.documentID}`,
+  ),
+});

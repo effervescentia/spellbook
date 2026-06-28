@@ -1,5 +1,6 @@
 import { DatabasePlugin } from '@api/db/db.plugin';
 import { DocumentService } from '@api/document/document.service';
+import { ReplyPlugin } from '@api/global/reply.plugin';
 import Elysia, { t } from 'elysia';
 
 import { DocumentDTO, DocumentWithSubresourcesDTO } from './data/document.dto';
@@ -9,6 +10,7 @@ import { DocumentNotFoundError } from './document.error';
 
 export const DocumentController = new Elysia({ prefix: '/document' })
   .use(DatabasePlugin)
+  .use(ReplyPlugin)
   .use((app) =>
     app.decorate({ service: new DocumentService(app.decorator.db) }),
   )
@@ -31,46 +33,48 @@ export const DocumentController = new Elysia({ prefix: '/document' })
     },
   )
 
-  .put(
-    '/:documentID/content',
-    async ({ params, body, status, service }) => {
-      await service.setContent(params.documentID, body.content);
+  // .put(
+  //   '/:documentID/content',
+  //   async ({ params, body, status, service }) => {
+  //     await service.setContent(params.documentID, body.content);
 
-      return status(204, undefined);
-    },
-    {
-      params: t.Object({ documentID: t.String({ format: 'uuid' }) }),
-      body: t.Object({ content: DocumentContentDTO }),
-      response: { 204: t.Void() },
-    },
-  )
+  //     return status(204, undefined);
+  //   },
+  //   {
+  //     params: t.Object({ documentID: t.String({ format: 'uuid' }) }),
+  //     body: t.Object({ content: DocumentContentDTO }),
+  //     response: { 204: t.Void() },
+  //   },
+  // )
 
-  .put(
-    '/:documentID/parent/:parentID',
-    async ({ params, status, service }) => {
-      await service.upsertRelationship(params.documentID, params.parentID);
+  // .put(
+  //   '/:documentID/parent/:parentID',
+  //   async ({ params, status, service }) => {
+  //     await service.upsertRelationship(params.documentID, params.parentID);
 
-      return status(204, undefined);
-    },
-    {
-      params: t.Object({
-        documentID: t.String({ format: 'uuid' }),
-        parentID: t.String({ format: 'uuid' }),
-      }),
-      response: { 204: t.Void() },
-    },
-  )
+  //     return status(204, undefined);
+  //   },
+  //   {
+  //     params: t.Object({
+  //       documentID: t.String({ format: 'uuid' }),
+  //       parentID: t.String({ format: 'uuid' }),
+  //     }),
+  //     response: { 204: t.Void() },
+  //   },
+  // )
 
   .post(
     '/',
-    async ({ body, status, service }) => {
+    async ({ body, reply, service }) => {
       const document = await service.create(body.content);
 
       if (body.parentID) {
         await service.createRelationship(body.parentID, document.id);
       }
 
-      return status(201, document);
+      console.log(document);
+
+      return reply(201, document);
     },
     {
       body: t.Object({
@@ -79,41 +83,41 @@ export const DocumentController = new Elysia({ prefix: '/document' })
       }),
       response: { 201: DocumentDTO },
     },
-  )
-
-  .post(
-    '/:parentID/reference/:targetID',
-    async ({ params, status, service }) => {
-      const reference = await service.acquireReference(
-        params.parentID,
-        params.targetID,
-      );
-
-      return status(201, reference);
-    },
-    {
-      params: t.Object({
-        parentID: t.String({ format: 'uuid' }),
-        targetID: t.String({ format: 'uuid' }),
-      }),
-      response: { 201: DocumentReferenceDTO },
-    },
-  )
-
-  .delete(
-    '/:parentID/reference/:targetID',
-    async ({ params, status, service }) => {
-      await service
-        .deleteReference(params.parentID, params.targetID)
-        .catch(() => null);
-
-      return status(204, undefined);
-    },
-    {
-      params: t.Object({
-        parentID: t.String({ format: 'uuid' }),
-        targetID: t.String({ format: 'uuid' }),
-      }),
-      response: { 204: t.Void() },
-    },
   );
+
+// .post(
+//   '/:parentID/reference/:targetID',
+//   async ({ params, status, service }) => {
+//     const reference = await service.acquireReference(
+//       params.parentID,
+//       params.targetID,
+//     );
+
+//     return status(201, reference);
+//   },
+//   {
+//     params: t.Object({
+//       parentID: t.String({ format: 'uuid' }),
+//       targetID: t.String({ format: 'uuid' }),
+//     }),
+//     response: { 201: DocumentReferenceDTO },
+//   },
+// )
+
+// .delete(
+//   '/:parentID/reference/:targetID',
+//   async ({ params, status, service }) => {
+//     await service
+//       .deleteReference(params.parentID, params.targetID)
+//       .catch(() => null);
+
+//     return status(204, undefined);
+//   },
+//   {
+//     params: t.Object({
+//       parentID: t.String({ format: 'uuid' }),
+//       targetID: t.String({ format: 'uuid' }),
+//     }),
+//     response: { 204: t.Void() },
+//   },
+// );
